@@ -71,7 +71,8 @@ export default function App() {
   const [tab,setTab]=useState('Contrôle')
   const [entries,setEntries]=useState<Entry[]>(()=>read('entries',[]))
   const [journals,setJournals]=useState<Journal[]>(()=>read('journals',[]))
-  const [assets,setAssets]=useState<Asset[]>(()=>read('assets',[]))
+  const [assets,setAssets]=useState<Asset[]>([])
+  const [assetsReady,setAssetsReady]=useState(false)
   const [selectedDate,setSelectedDate]=useState(today())
   const [emotion,setEmotion]=useState('Sérénité')
   const [emotionScore,setEmotionScore]=useState(5)
@@ -103,7 +104,28 @@ export default function App() {
 
   useEffect(()=>persist('entries',entries),[entries])
   useEffect(()=>persist('journals',journals),[journals])
-  useEffect(()=>persist('assets',assets),[assets])
+  useEffect(()=>{
+    let active=true
+    const restore=async()=>{
+      try{
+        let stored=await loadAssetsFromDb()
+        if(stored.length===0){
+          const legacy=read<Asset[]>('assets',[])
+          if(legacy.length){await saveAssetsToDb(legacy);localStorage.removeItem('stay-assets');stored=legacy}
+        }
+        if(active)setAssets(stored)
+      }catch{
+        const legacy=read<Asset[]>('assets',[])
+        if(active){setAssets(legacy);setToast('La bibliothèque n’a pas pu être restaurée depuis le nouveau stockage. Les anciennes données restent accessibles.')}
+      }finally{if(active)setAssetsReady(true)}
+    }
+    void restore()
+    return()=>{active=false}
+  },[])
+  useEffect(()=>{
+    if(!assetsReady)return
+    void saveAssetsToDb(assets).catch(()=>setToast('Sauvegarde impossible : libère de l’espace sur cet appareil puis réessaie.'))
+  },[assets,assetsReady])
   useEffect(()=>persist('temple-image',templeImageId),[templeImageId])
   useEffect(()=>persist('temple-audio',templeAudioId),[templeAudioId])
   useEffect(()=>persist('temple-intention',intention),[intention])
@@ -129,8 +151,28 @@ export default function App() {
     setThought('');setNote('')
   }
   const saveJournal=()=>{if(!journalBody.trim())return;setJournals(p=>[{id:uid(),date:today(),title:journalTitle||'Journal du jour',body:journalBody},...p]);setJournalTitle('');setJournalBody('');setToast('Journal enregistré.')}
-  const importAsset=async(files:FileList|null)=>{if(!files)return;for(const file of Array.from(files)){const data=await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file)});setAssets(p=>[{id:uid(),name:file.name,type:file.type,data,date:today()},...p])}setToast('Ressource ajoutée à la bibliothèque locale.')}
-  const importTempleImage=async(file:File|null)=>{if(!file)return;if(!file.type.startsWith('image/')){setToast('Choisis un fichier image.');return}const data=await new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file)});const id=uid();setAssets(p=>[{id,name:file.name,type:file.type,data,date:today()},...p]);setTempleImageId(id);setToast('Image ajoutée au Temple et à la Bibliothèque.')}
+  const importAsset=async(files:FileList|null)=>{
+    if(!files?.length)return
+    const imported:Asset[]=[]
+    let failed=0
+    for(const file of Array.from(files)){
+      try{const prepared=await prepareAsset(file);imported.push({id:uid(),name:file.name,type:prepared.type,data:prepared.data,date:today()})}
+      catch{failed++}
+    }
+    if(imported.length)setAssets(p=>[...imported,...p])
+    setToast(imported.length?(failed?imported.length+' fichier(s) ajouté(s), '+failed+' échec(s).':imported.length+' ressource(s) ajoutée(s) à la bibliothèque.'):'Aucun fichier importé. Vérifie le format et l’espace disponible.')
+  }
+  const importTempleImage=async(file:File|null)=>{
+    if(!file)return
+    if(!file.type.startsWith('image/')){setToast('Choisis un fichier image.');return}
+    try{
+      const prepared=await prepareAsset(file)
+      const id=uid()
+      setAssets(p=>[{id,name:file.name,type:prepared.type,data:prepared.data,date:today()},...p])
+      setTempleImageId(id)
+      setToast('Image ajoutée au Temple et à la Bibliothèque.')
+    }catch{setToast('Image non importée. Le fichier est peut-être trop volumineux ou illisible.')}
+  }
   const templeImage=assets.find(a=>a.id===templeImageId&&a.type.startsWith('image/'))
   const templeAudio=assets.find(a=>a.id===templeAudioId&&a.type.startsWith('audio/'))
   const saveIntention=()=>{if(!intention.trim()){setToast('Écris d’abord ton intention.');return}setSavedIntention(intention.trim());setToast('Ton intention est enregistrée dans le Temple.')}
@@ -168,7 +210,7 @@ export default function App() {
 
         {tab==='Journal'&&<div className="single-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">ÉCRITURE CONSCIENTE</span><h2>Journal personnel</h2></div><BookOpen/></div><input className="title-input" value={journalTitle} onChange={e=>setJournalTitle(e.target.value)} placeholder="Titre de ton entrée"/><textarea className="journal-editor" value={journalBody} onChange={e=>setJournalBody(e.target.value)} placeholder="Que souhaites-tu déposer ici ? Écris librement, sans te juger…"/><button className="primary-btn" onClick={saveJournal}><Save size={16}/> Enregistrer dans mon journal</button><div className="prompt-box"><b>Quelques pistes pour ton bilan du soir</b><ul><li>Qu'est-ce qui a nourri ma paix aujourd'hui ?</li><li>Qu'est-ce qui a capturé mon attention ?</li><li>Quelle émotion ai-je eu du mal à accueillir ?</li><li>Quelle petite action puis-je choisir demain ?</li></ul></div></section><section className="panel"><div className="panel-heading"><h3>Mes écrits</h3><span className="count">{journals.length}</span></div>{journals.length?journals.filter(j=>(j.title+j.body).toLowerCase().includes(query.toLowerCase())).map(j=><article className="journal-entry" key={j.id}><small>{j.date}</small><h3>{j.title}</h3><p>{j.body}</p><button className="icon-button" onClick={()=>setJournals(p=>p.filter(x=>x.id!==j.id))}><Trash2 size={15}/></button></article>):<div className="empty-state"><BookOpen/><p>Ton journal est encore vierge.</p></div>}</section></div>}
 
-        {tab==='Bibliothèque'&&<div className="single-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">ESPACE DE RESSOURCES</span><h2>Ma bibliothèque</h2></div><Library/></div><p className="muted">Importe des images, sons et documents. Ils sont conservés dans le stockage local de cet appareil.</p><label className="upload-zone"><Upload size={25}/><b>Ajouter des ressources</b><span>Images, audio, PDF et autres fichiers</span><input type="file" multiple accept="image/*,audio/*,application/pdf,text/plain" onChange={e=>importAsset(e.target.files)}/></label><div className="asset-grid">{assets.filter(a=>a.name.toLowerCase().includes(query.toLowerCase())).map(a=><div className="asset" key={a.id}>{a.type.startsWith('image/')?<img src={a.data} alt={a.name}/>:<div className="asset-icon"><BookOpen/></div>}<div><b>{a.name}</b><small>{a.date} · {a.type.split('/')[0]||'fichier'}</small></div><button className="icon-button" onClick={()=>setAssets(p=>p.filter(x=>x.id!==a.id))}><Trash2 size={15}/></button></div>)}</div></section><section className="panel"><h3>Une bibliothèque à ton rythme</h3><p className="muted">Tes ressources restent sur cet appareil. Pense à exporter régulièrement tes données pour éviter toute perte en cas de changement de navigateur ou d'appareil.</p><button className="secondary-btn" onClick={exportData}><Download size={16}/> Exporter mes ressources et données</button></section></div>}
+        {tab==='Bibliothèque'&&<div className="single-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">ESPACE DE RESSOURCES</span><h2>Ma bibliothèque</h2></div><Library/></div><p className="muted">Importe des images, sons et documents. Ils sont conservés dans le stockage local de cet appareil.</p><label className="upload-zone"><Upload size={25}/><b>Ajouter des ressources</b><span>Images, audio, PDF et autres fichiers</span><input type="file" multiple accept="image/*,audio/*,application/pdf,text/plain" onChange={e=>{const files=e.currentTarget.files;e.currentTarget.value='';void importAsset(files)}}/></label><div className="asset-grid">{assets.filter(a=>a.name.toLowerCase().includes(query.toLowerCase())).map(a=><div className="asset" key={a.id}>{a.type.startsWith('image/')?<img src={a.data} alt={a.name}/>:<div className="asset-icon"><BookOpen/></div>}<div><b>{a.name}</b><small>{a.date} · {a.type.split('/')[0]||'fichier'}</small></div><button className="icon-button" onClick={()=>setAssets(p=>p.filter(x=>x.id!==a.id))}><Trash2 size={15}/></button></div>)}</div></section><section className="panel"><h3>Une bibliothèque à ton rythme</h3><p className="muted">Tes ressources restent sur cet appareil. Pense à exporter régulièrement tes données pour éviter toute perte en cas de changement de navigateur ou d'appareil.</p><button className="secondary-btn" onClick={exportData}><Download size={16}/> Exporter mes ressources et données</button></section></div>}
 
         {tab==='Temple'&&<div className="temple-layout">
           <section className="meditation-screen">
@@ -187,7 +229,7 @@ export default function App() {
             <section className="panel temple-tool-panel">
               <div className="panel-heading"><div><span className="eyebrow">SUPPORT VISUEL</span><h3>Mon image de méditation</h3></div><ImagePlus size={20}/></div>
               {templeImage?<div className="temple-preview"><img src={templeImage.data} alt={templeImage.name}/><div><b>{templeImage.name}</b><button className="text-action" onClick={()=>setTempleImageId('')}>Retirer l’image</button></div></div>:<p className="muted">Choisis une image apaisante à garder sous les yeux pendant ta séance.</p>}
-              <label className="temple-upload"><Upload size={16}/> Importer une image<input type="file" accept="image/*" onChange={e=>{importTempleImage(e.target.files?.[0]||null);e.currentTarget.value=''}}/></label>
+              <label className="temple-upload"><Upload size={16}/> Importer une image<input type="file" accept="image/*" onChange={e=>{const file=e.currentTarget.files?.[0]||null;e.currentTarget.value='';void importTempleImage(file)}}/></label>
               <label className="temple-select-label">Ou choisir dans ma bibliothèque
                 <select value={templeImageId} onChange={e=>setTempleImageId(e.target.value)}><option value="">Aucune image sélectionnée</option>{assets.filter(a=>a.type.startsWith('image/')).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
               </label>
