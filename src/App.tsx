@@ -11,6 +11,59 @@ const THOUGHTS = ['Constructive','Créative','Souvenir du passé','Projection fu
 const today = () => new Date().toISOString().slice(0,10)
 const read = <T,>(key:string, fallback:T):T => { try { const v=localStorage.getItem('stay-'+key); return v?JSON.parse(v):fallback } catch { return fallback } }
 const persist = (key:string,value:unknown) => localStorage.setItem('stay-'+key,JSON.stringify(value))
+const ASSET_DB='stay-alive-library'
+const ASSET_STORE='assets'
+const openAssetDb=():Promise<IDBDatabase>=>new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('Le stockage local de fichiers n’est pas disponible.'));return}
+  const request=indexedDB.open(ASSET_DB,1)
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(ASSET_STORE))db.createObjectStore(ASSET_STORE,{keyPath:'id'})}
+  request.onsuccess=()=>resolve(request.result)
+  request.onerror=()=>reject(request.error||new Error('Impossible d’ouvrir la bibliothèque locale.'))
+})
+const loadAssetsFromDb=async():Promise<Asset[]>=>{
+  const db=await openAssetDb()
+  return new Promise((resolve,reject)=>{const tx=db.transaction(ASSET_STORE,'readonly');const request=tx.objectStore(ASSET_STORE).getAll();request.onsuccess=()=>resolve(request.result as Asset[]);request.onerror=()=>reject(request.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}})
+}
+let assetWriteQueue:Promise<void>=Promise.resolve()
+const saveAssetsToDb=(items:Asset[]):Promise<void>=>{
+  assetWriteQueue=assetWriteQueue.then(()=>new Promise<void>(async(resolve,reject)=>{
+    let db:IDBDatabase
+    try{db=await openAssetDb()}catch(error){reject(error);return}
+    const tx=db.transaction(ASSET_STORE,'readwrite')
+    const store=tx.objectStore(ASSET_STORE)
+    store.clear()
+    items.forEach(item=>store.put(item))
+    tx.oncomplete=()=>{db.close();resolve()}
+    tx.onerror=()=>{const error=tx.error;db.close();reject(error||new Error('Échec de sauvegarde des fichiers.'))}
+    tx.onabort=()=>{const error=tx.error;db.close();reject(error||new Error('Sauvegarde interrompue.'))}
+  }))
+  return assetWriteQueue
+}
+const fileToDataUrl=(file:Blob):Promise<string>=>new Promise((resolve,reject)=>{
+  const reader=new FileReader()
+  reader.onload=()=>resolve(String(reader.result))
+  reader.onerror=()=>reject(reader.error||new Error('Lecture du fichier impossible.'))
+  reader.onabort=()=>reject(new Error('Lecture du fichier annulée.'))
+  reader.readAsDataURL(file)
+})
+const prepareAsset=async(file:File):Promise<{data:string;type:string}>=>{
+  if(file.type.startsWith('image/')&&!/image\/(gif|svg\+xml)/i.test(file.type)&&'createImageBitmap' in window){
+    try{
+      const bitmap=await createImageBitmap(file)
+      const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height))
+      const canvas=document.createElement('canvas')
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+      const context=canvas.getContext('2d')
+      if(!context)throw new Error('Compression image indisponible.')
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height)
+      bitmap.close()
+      const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Compression image impossible.')),'image/webp',0.82))
+      return {data:await fileToDataUrl(blob),type:'image/webp'}
+    }catch{/* Repli sur le fichier original si la compression est indisponible. */}
+  }
+  return {data:await fileToDataUrl(file),type:file.type||'application/octet-stream'}
+}
 const uid = () => crypto.randomUUID?.() ?? String(Date.now()+Math.random())
 const scoreLabel = (n:number) => n>0?'+':''+n
 
