@@ -26,7 +26,7 @@ const loadAssetsFromDb=async():Promise<Asset[]>=>{
 }
 let assetWriteQueue:Promise<void>=Promise.resolve()
 const saveAssetsToDb=(items:Asset[]):Promise<void>=>{
-  assetWriteQueue=assetWriteQueue.then(()=>new Promise<void>(async(resolve,reject)=>{
+  assetWriteQueue=assetWriteQueue.catch(()=>{}).then(()=>new Promise<void>(async(resolve,reject)=>{
     let db:IDBDatabase
     try{db=await openAssetDb()}catch(error){reject(error);return}
     const tx=db.transaction(ASSET_STORE,'readwrite')
@@ -153,6 +153,7 @@ export default function App() {
   const saveJournal=()=>{if(!journalBody.trim())return;setJournals(p=>[{id:uid(),date:today(),title:journalTitle||'Journal du jour',body:journalBody},...p]);setJournalTitle('');setJournalBody('');setToast('Journal enregistré.')}
   const importAsset=async(files:FileList|null)=>{
     if(!files?.length)return
+    if(!assetsReady){setToast('Patiente quelques secondes : la bibliothèque se prépare.');return}
     const imported:Asset[]=[]
     let failed=0
     for(const file of Array.from(files)){
@@ -164,6 +165,7 @@ export default function App() {
   }
   const importTempleImage=async(file:File|null)=>{
     if(!file)return
+    if(!assetsReady){setToast('Patiente quelques secondes : la bibliothèque se prépare.');return}
     if(!file.type.startsWith('image/')){setToast('Choisis un fichier image.');return}
     try{
       const prepared=await prepareAsset(file)
