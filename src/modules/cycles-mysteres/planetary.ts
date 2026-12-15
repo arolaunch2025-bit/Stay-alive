@@ -44,7 +44,9 @@ export function calculateSolarDay(date:Date,lat:number,lon:number):SolarDay{
  const nextSunrise=solarEvent(tomorrow,lat,lon,true)
  const ruler=DAY_RULERS[date.getDay()]
  const daylightMinutes=(sunset.getTime()-sunrise.getTime())/60000
- const nightMinutes=(nextSunrise.getTime()-sunset.getTime())/60000
+ const dayHourMinutes=daylightMinutes/12
+ const nightHourMinutes=120-dayHourMinutes
+ const nightMinutes=nightHourMinutes*12
  const hours:PlanetaryHour[]=[]
  const startIndex=CHALDEAN.indexOf(ruler)
  for(let i=0;i<24;i++){
