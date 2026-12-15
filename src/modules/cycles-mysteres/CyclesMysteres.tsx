@@ -6,9 +6,12 @@ import './cycles.css'
 type Practice={id:string;title:string;intention:string;planet:Planet;date:string;time:string;duration:number;tradition:string;status:string;notes:string}
 type Note={id:string;title:string;body:string;tags:string;createdAt:string;planet?:Planet}
 type Tradition={id:string;name:string;description:string;source:string;verified:string}
-const KEY='stay-cycles-mysteres-v1'
-const readLocal=<T,>(key:string,fallback:T):T=>{try{const v=localStorage.getItem(KEY+':'+key);return v?JSON.parse(v):fallback}catch{return fallback}}
-const writeLocal=(key:string,value:unknown)=>localStorage.setItem(KEY+':'+key,JSON.stringify(value))
+const DB_NAME='stay-alive-cycles-mysteres'
+const STORE='settings'
+const openCyclesDb=():Promise<IDBDatabase>=>new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'key'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+const loadCycleData=async()=>{const db=await openCyclesDb();return new Promise<Record<string,unknown>>((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).getAll();req.onsuccess=()=>{const values:Record<string,unknown>={};(req.result as {key:string;value:unknown}[]).forEach(row=>values[row.key]=row.value);resolve(values)};req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}})}
+const saveCycleData=async(values:Record<string,unknown>)=>{const db=await openCyclesDb();return new Promise<void>((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');const store=tx.objectStore(STORE);Object.entries(values).forEach(([key,value])=>store.put({key,value}));tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+const readLocal=<T,>(key:string,fallback:T):T=>fallback
 const uid=()=>crypto.randomUUID?.()??String(Date.now()+Math.random())
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const PLANETS:Planet[]=['Saturne','Jupiter','Mars','Soleil','Vénus','Mercure','Lune']
@@ -23,6 +26,7 @@ const correspondences:Record<Planet,string[]> = {
 }
 export default function CyclesMysteres(){
  const [now,setNow]=useState(new Date())
+ const [hydrated,setHydrated]=useState(false)
  const [lat,setLat]=useState(()=>readLocal('lat',12.3714)),[lon,setLon]=useState(()=>readLocal('lon',-1.5197)),[place,setPlace]=useState(()=>readLocal('place','Ouagadougou, Burkina Faso'))
  const [tab,setTab]=useState('Horloge'),[traditionId,setTraditionId]=useState(()=>readLocal('tradition','lecompte'))
  const [traditions,setTraditions]=useState<Tradition[]>(()=>readLocal('traditions',DEFAULT_TRADITIONS))
@@ -33,9 +37,8 @@ export default function CyclesMysteres(){
  const [pTitle,setPTitle]=useState(''),[pIntent,setPIntent]=useState(''),[pPlanet,setPPlanet]=useState<Planet>('Soleil'),[pDate,setPDate]=useState(today()),[pTime,setPTime]=useState('08:00'),[pDuration,setPDuration]=useState(20),[pNotes,setPNotes]=useState('')
  const [nTitle,setNTitle]=useState(''),[nBody,setNBody]=useState(''),[nTags,setNTags]=useState(''),[nPlanet,setNPlanet]=useState<Planet|''>('')
  const [editTrad,setEditTrad]=useState<Tradition|null>(null)
- useEffect(()=>{const id=window.setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(id)},[])
- useEffect(()=>{writeLocal('lat',lat);writeLocal('lon',lon);writeLocal('place',place)},[lat,lon,place])
- useEffect(()=>{writeLocal('tradition',traditionId);writeLocal('traditions',traditions);writeLocal('practices',practices);writeLocal('notes',notes)},[traditionId,traditions,practices,notes])
+ useEffect(()=>{let active=true;void loadCycleData().then(data=>{if(!active)return;if(data.lat!==undefined)setLat(data.lat as number);if(data.lon!==undefined)setLon(data.lon as number);if(data.place!==undefined)setPlace(data.place as string);if(data.traditionId!==undefined)setTraditionId(data.traditionId as string);if(data.traditions)setTraditions(data.traditions as Tradition[]);if(data.practices)setPractices(data.practices as Practice[]);if(data.notes)setNotes(data.notes as Note[])}).catch(()=>{}).finally(()=>{if(active)setHydrated(true)});const id=window.setInterval(()=>setNow(new Date()),15000);return()=>{active=false;clearInterval(id)}},[])
+ useEffect(()=>{if(!hydrated)return;void saveCycleData({lat,lon,place,traditionId,traditions,practices,notes}).catch(()=>{} )},[hydrated,lat,lon,place,traditionId,traditions,practices,notes])
  const day=useMemo(()=>calculateSolarDay(now,lat,lon),[now,lat,lon])
  const lunar=useMemo(()=>moonPhase(now),[now])
  const activeTradition=traditions.find(t=>t.id===traditionId)||traditions[0]
