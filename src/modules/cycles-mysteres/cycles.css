@@ -12,3 +12,25 @@
 .cm-profile-detail h4{font-size:12px;color:#426348;margin:8px 0 4px}
 .cm-profile-detail p{font-size:11px;color:#687b6d;line-height:1.7;margin:4px 0 9px}
 @media(max-width:700px){.cm-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-profile-footer{align-items:flex-start;flex-direction:column}}
+
+.cm-current-zodiac{display:flex;align-items:center;gap:12px;padding:12px 0 15px}
+.cm-current-zodiac>span{font-size:38px;color:#789879}
+.cm-current-zodiac>div{display:grid;gap:4px}
+.cm-current-zodiac b{font:500 20px 'Playfair Display',serif;color:#365b40}
+.cm-current-zodiac small{font-size:9px;color:#849287}
+.cm-zodiac-year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cm-zodiac-year article,.cm-seasons article{display:grid;gap:7px;padding:12px;border:1px solid #e7eee6;border-radius:9px;background:#fafcf9}
+.cm-zodiac-year article.is-current,.cm-seasons article.is-current{border-color:#81a987;background:#eff6ed}
+.cm-zodiac-year b,.cm-seasons b{font-size:12px;color:#426348;text-transform:capitalize}
+.cm-zodiac-year span,.cm-seasons span{font-size:10px;color:#687b6d;line-height:1.5}
+.cm-zodiac-year small,.cm-seasons small{font-size:9px;color:#8a978c}
+.cm-seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px}
+.cm-seasons p{font-size:10px;color:#7c8a7e;margin:0;line-height:1.5}
+.cm-wheel-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.cm-wheel-events article{padding:12px;border:1px solid #e7eee6;border-radius:9px;background:#fafcf9}
+.cm-wheel-events article>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cm-wheel-events b{font:500 15px 'Playfair Display',serif;color:#426348}
+.cm-wheel-events small{font-size:8px;color:#89978c;text-align:right}
+.cm-wheel-events strong{display:block;font-size:10px;color:#68816c;margin-top:7px}
+.cm-wheel-events p{font-size:10px;line-height:1.6;color:#758378;margin:5px 0 0}
+@media(max-width:700px){.cm-zodiac-year{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-seasons{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-wheel-events{grid-template-columns:1fr}}
