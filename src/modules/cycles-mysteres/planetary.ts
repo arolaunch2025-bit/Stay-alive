@@ -9,7 +9,7 @@ export const PLANET_META:Record<Planet,{symbol:string;color:string;element:strin
   Mars:{symbol:'♂',color:'#c65d50',element:'Feu',metal:'Fer',day:'Mardi',keywords:'Action, courage, énergie, protection'},
   Soleil:{symbol:'☉',color:'#c49a37',element:'Feu',metal:'Or',day:'Dimanche',keywords:'Vitalité, clarté, rayonnement, volonté'},
   Vénus:{symbol:'♀',color:'#b77b91',element:'Eau',metal:'Cuivre',day:'Vendredi',keywords:'Harmonie, beauté, affection, créativité'},
-  Mercure:{symbol:'☿',color:'#659b8a',element:'Air',metal:'Mercure',day:'Mercredi',keywords:'Communication, étude, commerce, mobilité'},
+  Mercure:{symbol:'☿',color:'#3979b8',element:'Air',metal:'Mercure',day:'Mercredi',keywords:'Communication, étude, commerce, mobilité'},
   Lune:{symbol:'☽',color:'#7189b5',element:'Eau',metal:'Argent',day:'Lundi',keywords:'Intuition, mémoire, rêves, réceptivité'}
 }
 export const DEFAULT_TRADITIONS=[
