@@ -39,24 +39,35 @@ function solarEvent(date:Date,lat:number,lon:number,rise:boolean):Date{
  return new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())+utc*3600000)
 }
 export function calculateSolarDay(date:Date,lat:number,lon:number):SolarDay{
- const sunrise=solarEvent(date,lat,lon,true),sunset=solarEvent(date,lat,lon,false)
- const tomorrow=new Date(date);tomorrow.setDate(tomorrow.getDate()+1)
+ // Une journée planétaire commence au lever du Soleil, pas à minuit.
+ // Avant le lever du jour civil, on reste dans la journée solaire précédente.
+ const civilDay=new Date(date.getFullYear(),date.getMonth(),date.getDate())
+ const civilSunrise=solarEvent(civilDay,lat,lon,true)
+ const solarDate=date.getTime()<civilSunrise.getTime()
+  ? new Date(civilDay.getFullYear(),civilDay.getMonth(),civilDay.getDate()-1)
+  : civilDay
+ const sunrise=solarEvent(solarDate,lat,lon,true)
+ const sunset=solarEvent(solarDate,lat,lon,false)
+ const tomorrow=new Date(solarDate.getFullYear(),solarDate.getMonth(),solarDate.getDate()+1)
  const nextSunrise=solarEvent(tomorrow,lat,lon,true)
- const ruler=DAY_RULERS[date.getDay()]
+ const ruler=DAY_RULERS[solarDate.getDay()]
  const daylightMinutes=(sunset.getTime()-sunrise.getTime())/60000
  const dayHourMinutes=daylightMinutes/12
+ // Méthode du livre : une heure nocturne = 120 min - une heure diurne.
  const nightHourMinutes=120-dayHourMinutes
  const nightMinutes=nightHourMinutes*12
  const hours:PlanetaryHour[]=[]
  const startIndex=CHALDEAN.indexOf(ruler)
  for(let i=0;i<24;i++){
-  const night=i>=12,base=night?sunset:sunrise,duration=(night?nightMinutes:daylightMinutes)/12
+  const night=i>=12
+  const base=night?sunset:sunrise
+  const duration=night?nightHourMinutes:dayHourMinutes
   const offset=night?i-12:i
   const start=new Date(base.getTime()+offset*duration*60000)
-  const end=new Date(base.getTime()+(offset+1)*duration*60000)
-  hours.push({index:i+1,planet:CHALDEAN[(startIndex+i)%7],start,end,durationMinutes:duration,night})
+  const finish=new Date(base.getTime()+(offset+1)*duration*60000)
+  hours.push({index:i+1,planet:CHALDEAN[(startIndex+i)%7],start,end:finish,durationMinutes:duration,night})
  }
- const now=new Date(),current=hours.find(h=>now>=h.start&&now<h.end)||null
+ const current=hours.find(h=>date>=h.start&&date<h.end)||null
  return {sunrise,sunset,nextSunrise,hours,current,ruler,daylightMinutes,nightMinutes}
 }
 export function moonPhase(date=new Date()){
