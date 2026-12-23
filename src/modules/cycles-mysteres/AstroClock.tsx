@@ -46,10 +46,10 @@ export default function AstroClock({now,day,lunar}:Props){
   const hourAngle=active?((active.index-1+Math.max(0,Math.min(1,hourProgress)))/24)*360:0
   const activePlanet=active?.planet
   const phaseIndex=Math.round(lunar.age/29.530588853*8)%8
-  const yearAngle=90-solarAngle
-  const moonNeedle=90+lunarAngle
-  const weekNeedle=90+weekdayAngle
-  const hourNeedle=90+hourAngle
+  const yearAngle=-solarAngle
+  const moonNeedle=lunarAngle
+  const weekNeedle=weekdayAngle
+  const hourNeedle=hourAngle
   return <section className="astro-clock-card">
     <div className="astro-clock-heading"><span>HORLOGE ASTROLOGIQUE</span><small>{now.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small></div>
     <div className="astro-clock-wrap">
@@ -65,8 +65,8 @@ export default function AstroClock({now,day,lunar}:Props){
           const p1=point(210,210,r,i/count*360-90),p2=point(210,210,r-(i%(ring===0?5:ring===1?4:ring===2?4:4)===0?7:3),i/count*360-90)
           return <line key={ring+'-'+i} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#8ca3b8" strokeWidth={i%5===0?1.2:.55} opacity=".6"/>
         }))}
-        {ZODIAC.map((symbol,i)=>{const p=labelAt(174,i,12,15);return <text key={symbol} x={p.x} y={p.y+5} textAnchor="middle" className="astro-zodiac">{symbol}</text>})}
-        {MONTHS.map((month,i)=>{const p=labelAt(194,i,12,15);return <text key={month} x={p.x} y={p.y+3} textAnchor="middle" className="astro-month">{month}</text>})}
+        {ZODIAC.map((symbol,i)=>{const p=labelAt(174,(12-i)%12,12,0);return <text key={symbol} x={p.x} y={p.y+5} textAnchor="middle" className="astro-zodiac">{symbol}</text>})}
+        {MONTHS.map((month,i)=>{const p=labelAt(194,(12-i)%12,12,0);return <text key={month} x={p.x} y={p.y+3} textAnchor="middle" className="astro-month">{month}</text>})}
         {MOON.map((symbol,i)=>{const p=labelAt(132,i,8,22);return <text key={symbol} x={p.x} y={p.y+4} textAnchor="middle" className="astro-moon-symbol">{symbol}</text>})}
         {WEEK.map(([symbol,planet],i)=>{const p=labelAt(92,i,7,25);return <text key={planet} x={p.x} y={p.y+5} textAnchor="middle" className={'astro-week-symbol '+(planet===day.ruler?'is-active':'')}>{symbol}</text>})}
         {Array.from({length:24},(_,i)=>{const p=labelAt(53,i,24,7);const planet=CHALDEAN[(CHALDEAN.indexOf(day.ruler)+i)%7];return <text key={i} x={p.x} y={p.y+3} textAnchor="middle" className={'astro-hour-symbol '+(active?.index===i+1?'is-active':'')}>{CHALDEAN[(CHALDEAN.indexOf(day.ruler)+i)%7]==='Soleil'?'☉':planet==='Vénus'?'♀':planet==='Mercure'?'☿':planet==='Lune'?'☽':planet==='Saturne'?'♄':planet==='Jupiter'?'♃':'♂'}</text>})}
