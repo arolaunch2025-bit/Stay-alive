@@ -48,8 +48,8 @@ export default function AstroClock({now,day,lunar}:Props){
   const phaseIndex=Math.round(lunar.age/29.530588853*8)%8
   const yearAngle=90-solarAngle
   const moonNeedle=90+lunarAngle
-  const weekNeedle=90-weekdayAngle
-  const hourNeedle=90-hourAngle
+  const weekNeedle=90+weekdayAngle
+  const hourNeedle=90+hourAngle
   return <section className="astro-clock-card">
     <div className="astro-clock-heading"><span>HORLOGE ASTROLOGIQUE</span><small>{now.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small></div>
     <div className="astro-clock-wrap">
