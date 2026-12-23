@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Compass, Download, Plus, Save, Search, Trash2 } from 'lucide-react'
 import { calculateSolarDay, DEFAULT_TRADITIONS, fmtDate, fmtTime, moonPhase, PLANET_META, type Planet } from './planetary'
 import './cycles.css'
+import AstroClock from './AstroClock'
 
 type Practice={id:string;title:string;intention:string;planet:Planet;date:string;time:string;duration:number;tradition:string;status:string;notes:string}
 type Note={id:string;title:string;body:string;tags:string;createdAt:string;planet?:Planet}
@@ -44,6 +45,7 @@ export default function CyclesMysteres(){
   <header className="cm-head"><div><div className="cm-kicker">STAY-ALIVE</div><h2>Cycles & Mystères</h2><p>Horloge planétaire et cycles célestes.</p></div><div className="cm-place"><Compass size={15}/>{place}</div></header>
   <nav className="cm-tabs">{tabs.map(t=><button key={t} className={tab===t?'active':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
   {tab==='Horloge'&&<div className="cm-grid">
+   <AstroClock now={now} day={day} lunar={lunar}/>
    <section className="cm-card cm-clock"><div className="cm-overline">HEURE PLANÉTAIRE</div>{day.current?<><div className="cm-symbol" style={{color:PLANET_META[day.current.planet].color}}>{PLANET_META[day.current.planet].symbol}</div><h3>{day.current.planet}</h3><div className="cm-clock-time">{fmtTime(now)}</div><p>Heure {day.current.index} · {day.current.night?'Nuit':'Jour'}</p><div className="cm-track"><span style={{width:Math.max(0,Math.min(100,(now.getTime()-day.current.start.getTime())/(day.current.end.getTime()-day.current.start.getTime())*100))+'%'}}/></div><div className="cm-between"><span>{fmtTime(day.current.start)}</span><b>{fmtTime(day.current.end)}</b></div><div className="cm-countdown">Fin dans {Math.max(0,Math.ceil((day.current.end.getTime()-now.getTime())/60000))} min</div></>:<div className="cm-empty">Heures planétaires indisponibles.</div>}</section>
    <section className="cm-card"><div className="cm-overline">AUJOURD’HUI</div><h3>{fmtDate(now)}</h3><div className="cm-facts"><div><span>Planète du jour</span><b>{day.ruler}</b></div><div><span>Lever du Soleil</span><b>{fmtTime(day.sunrise)}</b></div><div><span>Coucher du Soleil</span><b>{fmtTime(day.sunset)}</b></div><div><span>Durée du jour</span><b>{Math.floor(day.daylightMinutes/60)} h {Math.round(day.daylightMinutes%60)} min</b></div><div><span>Durée de la nuit</span><b>{Math.floor(day.nightMinutes/60)} h {Math.round(day.nightMinutes%60)} min</b></div><div><span>Lune</span><b>{lunar.name}</b></div></div></section>
    <section className="cm-card cm-wide"><div className="cm-section-title"><div><div className="cm-overline">LES 24 HEURES</div><h3>Les heures planétaires</h3></div><span className="cm-chip">{fmtDate(now)}</span></div><div className="cm-hours">{day.hours.map(h=><div key={h.index} className={'cm-hour '+(day.current?.index===h.index?'current':'')+(h.night?' night':'')}><b>{h.index}</b><strong style={{color:PLANET_META[h.planet].color}}>{PLANET_META[h.planet].symbol} {h.planet}</strong><small>{fmtTime(h.start)}–{fmtTime(h.end)}</small></div>)}</div></section>
