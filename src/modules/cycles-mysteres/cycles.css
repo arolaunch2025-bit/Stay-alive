@@ -90,3 +90,30 @@
 .cm-tradition b{font-size:11px;color:#315f87}
 .cm-full-select{margin:10px 0}
 @media(max-width:700px){.cm-head{align-items:flex-start;flex-direction:column}.cm-head h2{font-size:26px}.cm-grid{grid-template-columns:1fr}.cm-wide{grid-column:auto}.cm-hours{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-correspondences{grid-template-columns:1fr}.cm-card{padding:16px}.cm-form-row{grid-template-columns:1fr}.cm-actions{flex-wrap:wrap}.cm-zodiac-year{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-seasons{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-wheel-events{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Concentric astrological clock */
+.astro-clock-card{grid-column:1/-1;min-width:0;padding:20px 16px 18px;border:1px solid #dce7f1;border-radius:15px;background:linear-gradient(155deg,#102940,#0b1d31);color:#eaf2fb;box-shadow:0 12px 32px #173f681c}
+.astro-clock-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 5px 8px}
+.astro-clock-heading span{font-size:10px;font-weight:700;letter-spacing:1.6px;color:#d9a14b}
+.astro-clock-heading small{font-size:10px;color:#a9bfd4}
+.astro-clock-wrap{width:min(100%,590px);margin:0 auto;display:grid;place-items:center}
+.astro-clock-svg{display:block;width:100%;height:auto;overflow:visible}
+.astro-zodiac{font-size:19px;fill:#e7b45d}
+.astro-month{font-size:7px;font-weight:600;letter-spacing:.5px;fill:#a8bdd1}
+.astro-moon-symbol{font-size:15px;fill:#e3edf8}
+.astro-week-symbol{font-size:18px;fill:#9bc4e8}
+.astro-week-symbol.is-active,.astro-hour-symbol.is-active{fill:#ffad53;filter:drop-shadow(0 0 3px #f08b43)}
+.astro-hour-symbol{font-size:10px;fill:#c0d1e2}
+.astro-center-time{font:600 10px 'DM Sans',sans-serif;fill:#e9b15e;letter-spacing:.8px}
+.astro-hand{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.astro-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:15px;margin:0 auto 14px;color:#b9c9d9;font-size:10px}
+.astro-legend span{display:flex;align-items:center;gap:6px}
+.astro-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.astro-legend .solar{background:#e6a33e}.astro-legend .lunar{background:#dbe7f5}.astro-legend .weekday{background:#79b8e7}.astro-legend .hour{background:#f08b43}
+.astro-readings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.astro-readings>div{min-width:0;padding:10px 11px;border:1px solid #ffffff1c;border-radius:9px;background:#ffffff09}
+.astro-readings small{display:block;margin-bottom:5px;font-size:8px;letter-spacing:1px;color:#91abc4}
+.astro-readings b{display:block;font-size:11px;line-height:1.4;color:#f0f5fb;overflow-wrap:anywhere}
+@media(max-width:700px){.astro-clock-card{padding:15px 9px}.astro-clock-heading{padding:0 5px 5px}.astro-clock-heading span{font-size:9px}.astro-clock-heading small{font-size:9px}.astro-readings{grid-template-columns:repeat(2,minmax(0,1fr))}.astro-readings b{font-size:10px}.astro-legend{gap:12px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.astro-hand{transition:none}}
