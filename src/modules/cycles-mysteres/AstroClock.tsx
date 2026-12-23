@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { SolarDay } from './planetary'
 import type { Planet } from './planetary'
 
@@ -36,8 +37,11 @@ function hand(angle:number,r:number,color:string,width:number,tail=13){
   </g>
 }
 export default function AstroClock({now,day,lunar}:Props){
-  const solarAngle=angleForDate(now)
-  const lunarAngle=(lunar.age/29.530588853)*360
+  const [clockNow,setClockNow]=useState(now)
+  useEffect(()=>{setClockNow(new Date());const id=window.setInterval(()=>setClockNow(new Date()),1000);return()=>window.clearInterval(id)},[])
+  const solarAngle=angleForDate(clockNow)
+  const liveAge=(lunar.age+(clockNow.getTime()-now.getTime())/86400000)%29.530588853
+  const lunarAngle=(liveAge/29.530588853)*360
   const solarProgress=(now.getTime()-day.sunrise.getTime())/Math.max(1,day.nextSunrise.getTime()-day.sunrise.getTime())
   const weekdayIndex=Math.max(0,WEEK.findIndex(([,planet])=>planet===day.ruler))
   const weekdayAngle=(weekdayIndex+Math.max(0,Math.min(1,solarProgress)))*360/7
@@ -45,13 +49,13 @@ export default function AstroClock({now,day,lunar}:Props){
   const hourProgress=active?((now.getTime()-active.start.getTime())/Math.max(1,active.end.getTime()-active.start.getTime())):0
   const hourAngle=active?((active.index-1+Math.max(0,Math.min(1,hourProgress)))/24)*360:0
   const activePlanet=active?.planet
-  const phaseIndex=Math.round(lunar.age/29.530588853*8)%8
+  const phaseIndex=Math.round(liveAge/29.530588853*8)%8
   const yearAngle=-solarAngle
   const moonNeedle=lunarAngle
   const weekNeedle=weekdayAngle
   const hourNeedle=hourAngle
   return <section className="astro-clock-card">
-    <div className="astro-clock-heading"><span>HORLOGE ASTROLOGIQUE</span><small>{now.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small></div>
+    <div className="astro-clock-heading"><span>HORLOGE ASTROLOGIQUE</span><small>{clockNow.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small></div>
     <div className="astro-clock-wrap">
       <svg className="astro-clock-svg" viewBox="0 0 420 420" role="img" aria-label="Horloge astrologique concentrique : zodiaque, phases lunaires, jours et heures planétaires">
         <defs>
@@ -77,7 +81,7 @@ export default function AstroClock({now,day,lunar}:Props){
         {hand(hourNeedle,73,'#f08b43',2.8,6)}
         <circle cx="210" cy="210" r="17" fill="#102b46" stroke="#d99a32" strokeWidth="1.5"/>
         <circle cx="210" cy="210" r="5" fill="#f0a14a" filter="url(#astroGlow)"/>
-        <text x="210" y="242" textAnchor="middle" className="astro-center-time">{now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</text>
+        <text x="210" y="242" textAnchor="middle" className="astro-center-time">{clockNow.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</text>
       </svg>
     </div>
     <div className="astro-legend">
